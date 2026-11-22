@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\TaskController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('health');
+Route::get('/health/ready', [HealthController::class, 'readiness'])->name('health.ready');
 
 Route::prefix('auth')->name('auth.')->group(function () {
     Route::middleware('throttle:5,1')->group(function () {
