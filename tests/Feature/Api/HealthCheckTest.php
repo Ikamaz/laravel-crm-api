@@ -37,6 +37,15 @@ class HealthCheckTest extends TestCase
     public function test_readiness_endpoint_returns_service_unavailable_without_exposing_database_errors(): void
     {
         $defaultConnection = DB::getDefaultConnection();
+        $mysqlConfig = config('database.connections.mysql');
+
+        config([
+            'database.connections.unavailable' => array_merge($mysqlConfig, [
+                'host' => '127.0.0.1',
+                'port' => 1,
+                'options' => [],
+            ]),
+        ]);
         DB::setDefaultConnection('unavailable');
 
         try {
@@ -51,11 +60,13 @@ class HealthCheckTest extends TestCase
                         ],
                     ],
                 ])
-                ->assertDontSee('Database connection [unavailable] not configured');
+                ->assertDontSee('SQLSTATE')
+                ->assertDontSee('127.0.0.1');
 
             $this->assertArrayNotHasKey('unavailable', DB::getConnections());
         } finally {
             DB::setDefaultConnection($defaultConnection);
+            DB::purge('unavailable');
         }
     }
 
