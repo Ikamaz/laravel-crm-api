@@ -141,8 +141,22 @@ jobs:
 
           healthy=false
           for attempt in {1..60}; do
-            if http_response="$(curl --silent --show-error --write-out 
+            if http_code="$(curl --silent --show-error --output /tmp/readiness-response.json --write-out "%{http_code}" http://127.0.0.1:8000/api/v1/health/ready)"; then
+              response="$(cat /tmp/readiness-response.json)"
 
+              if [[ "$http_code" == "200" ]] && jq -e '.data.status == "ok" and .data.checks.database == "ok"' <<< "$response" >/dev/null; then
+                echo "API readiness check passed: $response"
+                healthy=true
+                break
+              fi
+
+              if (( attempt == 1 || attempt % 15 == 0 )); then
+                echo "Readiness attempt $attempt returned HTTP $http_code: $response"
+              fi
+            fi
+
+            sleep 2
+          done
           if [[ "$healthy" != "true" ]]; then
             echo "The API did not become healthy within 120 seconds."
             docker compose ps --all
