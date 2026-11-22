@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\Feature\Api;
+namespace Tests\\Feature\\Api;
 
-use Illuminate\Support\Facades\DB;
-use Tests\TestCase;
+use Illuminate\\Support\\Facades\\DB;
+use Tests\\TestCase;
 
 class HealthCheckTest extends TestCase
 {
@@ -52,6 +52,8 @@ class HealthCheckTest extends TestCase
                     ],
                 ])
                 ->assertDontSee('Database connection [unavailable] not configured');
+
+            $this->assertArrayNotHasKey('unavailable', DB::getConnections());
         } finally {
             DB::setDefaultConnection($defaultConnection);
         }
