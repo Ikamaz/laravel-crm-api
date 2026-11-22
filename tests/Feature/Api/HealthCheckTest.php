@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\\Feature\\Api;
+namespace Tests\Feature\Api;
 
-use Illuminate\\Support\\Facades\\DB;
-use Tests\\TestCase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
 
 class HealthCheckTest extends TestCase
 {
