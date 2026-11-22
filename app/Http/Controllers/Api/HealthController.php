@@ -23,7 +23,9 @@ class HealthController extends Controller
     {
         try {
             DB::selectOne('select 1');
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            report($exception);
+
             // Discard a failed or stale PDO so the next readiness probe can reconnect.
             DB::purge();
 
