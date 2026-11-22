@@ -3,7 +3,6 @@
 namespace Tests\Feature\Api;
 
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 use Tests\TestCase;
 
 class HealthCheckTest extends TestCase
@@ -37,23 +36,25 @@ class HealthCheckTest extends TestCase
 
     public function test_readiness_endpoint_returns_service_unavailable_without_exposing_database_errors(): void
     {
-        DB::shouldReceive('selectOne')
-            ->once()
-            ->with('select 1')
-            ->andThrow(new RuntimeException('sensitive database connection details'));
+        $defaultConnection = DB::getDefaultConnection();
+        DB::setDefaultConnection('unavailable');
 
-        $this->getJson('/api/v1/health/ready')
-            ->assertStatus(503)
-            ->assertExactJson([
-                'data' => [
-                    'status' => 'unavailable',
-                    'service' => 'Laravel CRM API',
-                    'checks' => [
-                        'database' => 'failed',
+        try {
+            $this->getJson('/api/v1/health/ready')
+                ->assertStatus(503)
+                ->assertExactJson([
+                    'data' => [
+                        'status' => 'unavailable',
+                        'service' => 'Laravel CRM API',
+                        'checks' => [
+                            'database' => 'failed',
+                        ],
                     ],
-                ],
-            ])
-            ->assertDontSee('sensitive database connection details');
+                ])
+                ->assertDontSee('Database connection [unavailable] not configured');
+        } finally {
+            DB::setDefaultConnection($defaultConnection);
+        }
     }
 
     public function test_framework_health_endpoint_returns_successful_response(): void
