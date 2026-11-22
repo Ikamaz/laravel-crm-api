@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\\Http\\Controllers\\Api;
 
-use App\Http\Controllers\Controller;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
+use App\\Http\\Controllers\\Controller;
+use Illuminate\\Http\\JsonResponse;
+use Illuminate\\Support\\Facades\\DB;
 use Throwable;
 
 class HealthController extends Controller
@@ -24,6 +24,9 @@ class HealthController extends Controller
         try {
             DB::selectOne('select 1');
         } catch (Throwable) {
+            // Discard a failed or stale PDO so the next readiness probe can reconnect.
+            DB::purge();
+
             return response()->json([
                 'data' => [
                     'status' => 'unavailable',
