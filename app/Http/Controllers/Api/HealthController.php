@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class HealthController extends Controller
 {
@@ -13,6 +15,33 @@ class HealthController extends Controller
             'data' => [
                 'status' => 'ok',
                 'service' => config('app.name'),
+            ],
+        ]);
+    }
+
+    public function readiness(): JsonResponse
+    {
+        try {
+            DB::selectOne('select 1');
+        } catch (Throwable) {
+            return response()->json([
+                'data' => [
+                    'status' => 'unavailable',
+                    'service' => config('app.name'),
+                    'checks' => [
+                        'database' => 'failed',
+                    ],
+                ],
+            ], 503);
+        }
+
+        return response()->json([
+            'data' => [
+                'status' => 'ok',
+                'service' => config('app.name'),
+                'checks' => [
+                    'database' => 'ok',
+                ],
             ],
         ]);
     }

@@ -15,13 +15,16 @@
 
 Authenticated endpoints require a valid token unless marked public. Authentication endpoints are rate-limited. A user's role must never be accepted from public registration or ordinary profile updates.
 
-## Health check
+## Health checks
 
 | Method | Endpoint | Access | Purpose |
 | --- | --- | --- | --- |
-| GET | `/health` | Public | Confirm that the API application is responding |
+| GET | `/health` | Public | Confirm that the API application is responding (liveness) |
+| GET | `/health/ready` | Public | Confirm that the configured database connection is available (readiness) |
 
-With the configured `/api/v1` prefix, the endpoint is available at `GET /api/v1/health`. It returns a `data` object containing `status: ok` and the configured service name. It is an application-level liveness check, not a database or queue readiness check.
+With the configured `/api/v1` prefix, the endpoints are available at `GET /api/v1/health` and `GET /api/v1/health/ready`. The liveness endpoint returns a `data` object containing `status: ok` and the configured service name; it does not check dependencies.
+
+The readiness endpoint executes a lightweight `select 1` query through Laravel's configured default database connection. It returns HTTP 200 with `data.status: ok` and `data.checks.database: ok` when the query succeeds. If the database is unavailable, it returns HTTP 503 with `data.status: unavailable` and `data.checks.database: failed`. Internal exception details are never included in the response. This endpoint does not verify queue-worker or scheduler health.
 
 ## Roles and access rules
 

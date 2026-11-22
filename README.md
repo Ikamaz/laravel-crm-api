@@ -8,7 +8,7 @@ A versioned REST API for a multi-user customer relationship management system, b
 
 - Laravel 13 application bootstrap and environment configuration
 - Versioned API routing under `/api/v1`
-- JSON health endpoint: `GET /api/v1/health`
+- Public liveness and database-readiness endpoints: `GET /api/v1/health` and `GET /api/v1/health/ready`
 - MySQL configuration for local development
 - Docker Compose services for MySQL, the Laravel API, a database queue worker, and the scheduler
 - SQLite in-memory configuration for fast automated tests, plus a dedicated MySQL 8 integration job in GitHub Actions
@@ -117,7 +117,7 @@ Docker Compose provides a local development stack with PHP 8.4, MySQL 8, the API
    docker compose up --build
    ```
 
-The one-shot `setup` service installs Composer dependencies, generates an application key if `APP_KEY` is empty, and runs migrations. The API is available at `http://localhost:8000/api/v1`; the MySQL port is exposed on `127.0.0.1:3307` by default. The queue worker and scheduler run as separate services. The GitHub Actions pipeline also boots the complete stack as a runtime smoke test, waits for `GET /api/v1/health` to return `data.status = ok`, and verifies that MySQL, the API, queue worker, and scheduler remain running before tearing the stack down. This checks local container wiring; it is not a production deployment test.
+The one-shot `setup` service installs Composer dependencies, generates an application key if `APP_KEY` is empty, and runs migrations. The API is available at `http://localhost:8000/api/v1`; the MySQL port is exposed on `127.0.0.1:3307` by default. The queue worker and scheduler run as separate services. The GitHub Actions pipeline also boots the complete stack as a runtime smoke test, waits for `GET /api/v1/health/ready` to return `data.status = ok` and `data.checks.database = ok`, and verifies that MySQL, the API, queue worker, and scheduler remain running before tearing the stack down. This checks local container wiring; it is not a production deployment test.
 
 Because this repository does not yet include a committed `composer.lock`, the first `composer install` resolves compatible dependency versions and creates the lockfile in the project directory. Review and commit that generated file so subsequent installations are reproducible.
 
@@ -162,7 +162,14 @@ Example response:
 }
 ```
 
-The endpoint confirms that the Laravel application and API routing are responding. It does not yet perform database or queue dependency checks.
+The liveness endpoint confirms that the Laravel application and API routing are responding; it does not check dependencies. Use the readiness endpoint to confirm that the configured database connection is available:
+
+```http
+GET /api/v1/health/ready
+Accept: application/json
+```
+
+A successful readiness response includes `data.checks.database = ok`. If the database query fails, the endpoint returns HTTP 503 with `data.status = unavailable` and `data.checks.database = failed`; internal exception details are not exposed. This check does not verify queue-worker or scheduler health.
 
 ### Authentication
 

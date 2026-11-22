@@ -48,7 +48,7 @@ jobs:
         run: vendor/bin/pint --test
 
   docker-compose:
-    name: Docker Compose configuration and image
+    name: Docker Compose configuration and runtime
     runs-on: ubuntu-latest
 
     steps:
@@ -134,15 +134,15 @@ jobs:
       - name: Start full Docker Compose stack
         run: docker compose up --detach --build
 
-      - name: Verify API health and long-running services
+      - name: Verify API readiness and long-running services
         shell: bash
         run: |
           set -euo pipefail
 
           healthy=false
           for attempt in {1..60}; do
-            if response="$(curl --fail --silent http://127.0.0.1:8000/api/v1/health)" \
-              && jq -e '.data.status == "ok"' <<< "$response" >/dev/null; then
+            if response="$(curl --fail --silent http://127.0.0.1:8000/api/v1/health/ready)" \
+              && jq -e '.data.status == "ok" and .data.checks.database == "ok"' <<< "$response" >/dev/null; then
               echo "API health check passed: $response"
               healthy=true
               break
