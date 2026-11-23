@@ -23,13 +23,11 @@ jobs:
           extensions: mbstring, pdo_mysql, sqlite, pdo_sqlite
           coverage: none
 
-      - name: Prepare Laravel environment
+      - name: Prepare environment and resolve dependencies
         run: |
           cp .env.example .env
+          composer update --prefer-dist --no-interaction --no-progress
           php artisan key:generate --force
-
-      - name: Resolve and install locked dependencies
-        run: composer update --prefer-dist --no-interaction --no-progress
 
       - name: Validate Composer metadata and platform requirements
         run: |
