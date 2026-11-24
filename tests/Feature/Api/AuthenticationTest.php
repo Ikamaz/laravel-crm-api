@@ -120,4 +120,46 @@ class AuthenticationTest extends TestCase
             'id' => $otherToken->accessToken->id,
         ]);
     }
+
+    public function test_login_is_rate_limited_after_five_attempts_from_the_same_ip(): void
+    {
+        User::factory()->create([
+            'email' => 'rate-limit@example.com',
+            'password' => 'strong-password-123',
+        ]);
+
+        $credentials = [
+            'email' => 'rate-limit@example.com',
+            'password' => 'incorrect-password',
+        ];
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $this->postJson('/api/v1/auth/login', $credentials)
+                ->assertUnprocessable();
+        }
+
+        $this->postJson('/api/v1/auth/login', $credentials)
+            ->assertStatus(429);
+    }
+
+    public function test_registration_is_rate_limited_after_five_attempts_from_the_same_ip(): void
+    {
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $this->postJson('/api/v1/auth/register', [
+                'name' => 'Rate Limit User',
+                'email' => "rate-limit-{$attempt}@example.com",
+                'password' => 'strong-password-123',
+                'password_confirmation' => 'strong-password-123',
+            ])->assertCreated();
+        }
+
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'Rate Limit User',
+            'email' => 'rate-limit-six@example.com',
+            'password' => 'strong-password-123',
+            'password_confirmation' => 'strong-password-123',
+        ])->assertStatus(429);
+
+        $this->assertDatabaseCount('users', 5);
+    }
 }
