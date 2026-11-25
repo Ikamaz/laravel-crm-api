@@ -2,7 +2,7 @@
 
 A versioned REST API for a multi-user customer relationship management system, built with **Laravel 13** and **PHP 8.3+**.
 
-> **Project status:** Authentication, customer CRUD, customer notes, follow-up task workflows, authorization policies, queued task reminders, an authenticated notification inbox, CLI-only admin provisioning, feature tests, and GitHub Actions CI are implemented. A Docker Compose development environment is implemented; a committed Composer lockfile remains planned.
+> **Project status:** Authentication, customer CRUD, customer notes, follow-up task workflows, authorization policies, queued task reminders, an authenticated notification inbox, CLI-only admin provisioning, feature tests, and GitHub Actions CI are implemented. A Docker Compose development environment and committed Composer lockfile support reproducible local setup.
 
 ## Current capabilities
 
@@ -333,7 +333,8 @@ The list endpoint accepts `per_page` from 1 to 100 (default 15) and returns stan
 - [x] Authenticated notification inbox, per-user read state, and pagination
 - [x] CLI-only admin provisioning for existing accounts
 - [x] Docker Compose development environment with MySQL, API, queue worker, and scheduler
-- [ ] Commit Composer lockfile and expand API documentation with verified response examples
+- [x] Commit Composer lockfile for reproducible dependency installs
+- [ ] Expand API documentation with verified response examples
 
 ## Engineering principles
 
