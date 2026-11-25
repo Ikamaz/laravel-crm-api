@@ -294,4 +294,21 @@ class TaskManagementTest extends TestCase
 
         $this->assertDatabaseCount('tasks', 0);
     }
+
+    public function test_assignee_cannot_delete_a_task_they_do_not_own_or_create(): void
+    {
+        $owner = User::factory()->create();
+        $assignee = User::factory()->create();
+        $customer = Customer::factory()->for($owner, 'owner')->create();
+        $task = Task::factory()
+            ->for($customer)
+            ->for($owner, 'creator')
+            ->create(['assigned_to' => $assignee->id]);
+
+        Sanctum::actingAs($assignee);
+
+        $this->deleteJson("/api/v1/tasks/{$task->id}")->assertNotFound();
+
+        $this->assertDatabaseHas('tasks', ['id' => $task->id]);
+    }
 }
