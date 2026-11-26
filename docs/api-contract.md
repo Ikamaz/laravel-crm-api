@@ -246,18 +246,34 @@ Response excerpt (HTTP 201):
 }
 ```
 
+Existing users can obtain a new token with the login endpoint:
+
+```bash
+curl --request POST "$API_URL/auth/login" \
+  --header "Accept: application/json" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "email": "ada@example.com",
+    "password": "correct-horse-battery-staple"
+  }'
+```
+
+A successful login returns HTTP 200 with the same `data`, `token`, and `token_type` envelope as registration.
+
 For subsequent requests, set the token returned by registration or login:
 
 ```bash
 export TOKEN="<plain-text-token-returned-by-authentication>"
 ```
 
-Send both headers on protected endpoints:
+Verify the token by retrieving the authenticated profile:
 
 ```bash
---header "Accept: application/json" \
---header "Authorization: Bearer $TOKEN"
+curl "$API_URL/auth/me" \
+  --header "Accept: application/json" \
+  --header "Authorization: Bearer $TOKEN"
 ```
+
 
 ### 2. Create and search customers
 
