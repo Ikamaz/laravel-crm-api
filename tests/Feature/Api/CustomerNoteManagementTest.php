@@ -190,4 +190,29 @@ class CustomerNoteManagementTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.body', 'Customer history.');
     }
+
+    public function test_note_author_can_delete_their_note_after_losing_admin_access(): void
+    {
+        $owner = User::factory()->create();
+        $author = User::factory()->create();
+        $author->forceFill(['role' => 'admin'])->save();
+        $customer = Customer::factory()->for($owner, 'owner')->create();
+
+        Sanctum::actingAs($author);
+
+        $response = $this->postJson("/api/v1/customers/{$customer->id}/notes", [
+            'body' => 'Admin handover note.',
+        ])->assertCreated();
+
+        $noteId = $response->json('data.id');
+
+        $author->forceFill(['role' => 'member'])->save();
+
+        Sanctum::actingAs($author->fresh());
+
+        $this->deleteJson("/api/v1/customers/{$customer->id}/notes/{$noteId}")
+            ->assertNoContent();
+
+        $this->assertDatabaseMissing('customer_notes', ['id' => $noteId]);
+    }
 }
