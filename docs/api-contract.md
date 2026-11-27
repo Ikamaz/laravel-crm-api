@@ -204,6 +204,283 @@ A collection response uses a `data` array and pagination metadata:
 
 Validation errors return HTTP 422 with a message and field-keyed errors. Standard status codes are used consistently: 200 for successful reads/updates, 201 for creation, 204 for deletion, 401 for missing/invalid authentication, 403 for authenticated but disallowed operations, 404 for missing or inaccessible resources, 422 for validation failures, and 429 for rate limits.
 
+## Worked API examples
+
+The examples below follow the current controllers, form requests, and JSON resources. IDs and timestamps are illustrative; use the IDs returned by your own requests. Pagination responses are abbreviated to the fields most clients commonly consume.
+
+Set the API base URL:
+
+```bash
+export API_URL="http://localhost:8000/api/v1"
+```
+
+### 1. Register and authenticate
+
+Registration creates a member account and returns a Sanctum token. The plain-text token is shown only in the token-creation response; store it securely.
+
+```bash
+curl --request POST "$API_URL/auth/register" \
+  --header "Accept: application/json" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "password": "correct-horse-battery-staple",
+    "password_confirmation": "correct-horse-battery-staple"
+  }'
+```
+
+Response excerpt (HTTP 201):
+
+```json
+{
+  "data": {
+    "id": 7,
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "role": "member",
+    "created_at": "2026-11-26T09:00:00.000000Z"
+  },
+  "token": "<plain-text-token-returned-once>",
+  "token_type": "Bearer"
+}
+```
+
+Existing users can obtain a new token with the login endpoint:
+
+```bash
+curl --request POST "$API_URL/auth/login" \
+  --header "Accept: application/json" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "email": "ada@example.com",
+    "password": "correct-horse-battery-staple"
+  }'
+```
+
+A successful login returns HTTP 200 with the same `data`, `token`, and `token_type` envelope as registration.
+
+For subsequent requests, set the token returned by registration or login:
+
+```bash
+export TOKEN="<plain-text-token-returned-by-authentication>"
+```
+
+Verify the token by retrieving the authenticated profile:
+
+```bash
+curl "$API_URL/auth/me" \
+  --header "Accept: application/json" \
+  --header "Authorization: Bearer $TOKEN"
+```
+
+
+### 2. Create and search customers
+
+Create a customer. The API assigns ownership from the authenticated user; do not send an `owner_id`.
+
+```bash
+curl --request POST "$API_URL/customers" \
+  --header "Accept: application/json" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "first_name": "Grace",
+    "last_name": "Hopper",
+    "email": "grace@example.com",
+    "company": "Compiler Labs",
+    "position": "Engineering Director",
+    "source": "Referral",
+    "status": "lead"
+  }'
+```
+
+Response excerpt (HTTP 201):
+
+```json
+{
+  "data": {
+    "id": 42,
+    "first_name": "Grace",
+    "last_name": "Hopper",
+    "email": "grace@example.com",
+    "phone": null,
+    "company": "Compiler Labs",
+    "position": "Engineering Director",
+    "source": "Referral",
+    "status": "lead",
+    "created_at": "2026-11-26T09:05:00.000000Z",
+    "updated_at": "2026-11-26T09:05:00.000000Z"
+  }
+}
+```
+
+Search and filter the records visible to the authenticated user:
+
+```bash
+curl --get "$API_URL/customers" \
+  --header "Accept: application/json" \
+  --header "Authorization: Bearer $TOKEN" \
+  --data-urlencode "search=Grace" \
+  --data-urlencode "status=lead" \
+  --data-urlencode "per_page=15"
+```
+
+The response contains a `data` array and Laravel pagination `links` and `meta`. The metadata includes `current_page`, `last_page`, `per_page`, and `total`; the full paginator response also includes navigation and range fields.
+
+### 3. Add a customer note
+
+```bash
+curl --request POST "$API_URL/customers/42/notes" \
+  --header "Accept: application/json" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{"body":"Discussed the initial project requirements."}'
+```
+
+Response excerpt (HTTP 201):
+
+```json
+{
+  "data": {
+    "id": 93,
+    "customer_id": 42,
+    "body": "Discussed the initial project requirements.",
+    "author": {
+      "id": 7,
+      "name": "Ada Lovelace"
+    },
+    "created_at": "2026-11-26T09:10:00.000000Z",
+    "updated_at": "2026-11-26T09:10:00.000000Z"
+  }
+}
+```
+
+Notes are append-oriented: the API supports listing and deleting notes, not editing their body.
+
+### 4. Create and complete a follow-up task
+
+The customer owner or an admin can create a task and optionally assign it to an existing user.
+
+```bash
+curl --request POST "$API_URL/customers/42/tasks" \
+  --header "Accept: application/json" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "title": "Send project proposal",
+    "description": "Include the revised delivery milestones.",
+    "due_at": "2026-11-27T10:00:00Z",
+    "assignee_id": 8
+  }'
+```
+
+Response excerpt (HTTP 201):
+
+```json
+{
+  "data": {
+    "id": 81,
+    "title": "Send project proposal",
+    "description": "Include the revised delivery milestones.",
+    "due_at": "2026-11-27T10:00:00.000000Z",
+    "completed_at": null,
+    "customer": {
+      "id": 42,
+      "first_name": "Grace",
+      "last_name": "Hopper",
+      "company": "Compiler Labs"
+    },
+    "creator": {
+      "id": 7,
+      "name": "Ada Lovelace"
+    },
+    "assignee": {
+      "id": 8,
+      "name": "Assigned Member"
+    },
+    "created_at": "2026-11-26T09:15:00.000000Z",
+    "updated_at": "2026-11-26T09:15:00.000000Z"
+  }
+}
+```
+
+Complete the task by setting `completed_at` to an ISO 8601 timestamp. Set it to `null` to reopen the task.
+
+```bash
+curl --request PATCH "$API_URL/tasks/81" \
+  --header "Accept: application/json" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{"completed_at":"2026-11-26T11:30:00Z"}'
+```
+
+A successful update returns HTTP 200 with the updated task resource. An assignee may update task details and completion, but only the customer owner or an admin may change the assignee.
+
+### 5. Read and acknowledge notifications
+
+```bash
+curl "$API_URL/notifications?per_page=15" \
+  --header "Accept: application/json" \
+  --header "Authorization: Bearer $TOKEN"
+```
+
+A task reminder notification has this resource shape:
+
+```json
+{
+  "data": [
+    {
+      "id": "d2e8b1e0-2f37-4e30-8a2f-4b0f0f7a1c10",
+      "type": "task_due_reminder",
+      "payload": {
+        "type": "task_due_reminder",
+        "task_id": 81,
+        "customer_id": 42,
+        "title": "Send project proposal",
+        "due_at": "2026-11-27T10:00:00.000000Z"
+      },
+      "read_at": null,
+      "created_at": "2026-11-26T09:20:00.000000Z",
+      "updated_at": "2026-11-26T09:20:00.000000Z"
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 1
+  }
+}
+```
+
+Mark one of your own notifications as read:
+
+```bash
+curl --request PATCH "$API_URL/notifications/d2e8b1e0-2f37-4e30-8a2f-4b0f0f7a1c10/read" \
+  --header "Accept: application/json" \
+  --header "Authorization: Bearer $TOKEN"
+```
+
+The response is HTTP 200 with the notification resource and a non-null `read_at`. Use `PATCH /notifications/read-all` to mark all of the authenticated user's unread notifications as read; the response contains `data.updated`.
+
+### Error handling
+
+A validation failure returns HTTP 422 with a field-keyed `errors` object. For example, omitting the required customer first name returns a response shaped like:
+
+```json
+{
+  "message": "The first name field is required.",
+  "errors": {
+    "first_name": [
+      "The first name field is required."
+    ]
+  }
+}
+```
+
+Unauthenticated protected requests return 401. Authenticated requests that fail a policy check return 404 for ownership-protected resources or 403 where the request validation authorization explicitly denies an operation. Successful DELETE requests return HTTP 204 with no response body.
+
 ## Initial relational model
 
 - `users`: identity, password hash, role, timestamps.
@@ -224,9 +501,10 @@ Foreign keys define deletion behavior: deleting a customer removes its notes and
 5. [x] Add follow-up task workflows with assignment and authorization tests.
 6. [x] Add scheduled task reminders, queued database notifications, and database queue migrations.
 7. [x] Add authenticated notification listing and read-state endpoints with authorization and tests.
-8. Publish additional request/response examples from verified routes and keep this contract synchronized.
+8. [x] Publish representative request/response examples from the implemented controllers and JSON resources.
 
-## Remaining implementation decisions
+## Remaining operational work
 
-- Add a reproducible dependency lockfile and Docker development environment.
-- Add operational queue monitoring and a production deployment guide.
+- Add operational queue monitoring and document failed-job inspection, retry, and recovery procedures.
+- Write a production deployment guide covering secrets, HTTPS, database backups, scheduler/worker supervision, and health checks.
+- Review privacy, data-retention, and production anti-abuse requirements before using the API with real customer data.
