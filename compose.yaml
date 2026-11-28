@@ -21,6 +21,7 @@ x-app: &app
     DB_USERNAME: ${DOCKER_DB_USERNAME:-laravel_crm}
     DB_PASSWORD: ${DOCKER_DB_PASSWORD:-local-dev-password}
     QUEUE_CONNECTION: database
+    DB_QUEUE_RETRY_AFTER: ${DB_QUEUE_RETRY_AFTER:-90}
     CACHE_STORE: file
     SESSION_DRIVER: file
     LOG_CHANNEL: stderr
@@ -91,7 +92,8 @@ services:
       - database
       - --sleep=3
       - --tries=3
-      - --timeout=90
+      - --timeout=60
+      - --backoff=5
     depends_on:
       setup:
         condition: service_completed_successfully

@@ -22,6 +22,7 @@ A versioned REST API for a multi-user customer relationship management system, b
 - Scheduled reminders for incomplete tasks due within 24 hours, queued to the assignee or task creator through Laravel database notifications
 - Authenticated notification inbox with per-user pagination, individual read state, and mark-all-as-read support
 - Database-backed queue tables for pending and failed jobs
+- Queue and scheduler operations runbook covering retries, failed-job recovery, and worker supervision considerations
 - Task list visibility scoped to owned customers and tasks assigned to the authenticated member
 - Task filtering by open, completed, or overdue status
 - Customer search, status filtering, allow-listed sorting, and pagination
@@ -89,7 +90,7 @@ A versioned REST API for a multi-user customer relationship management system, b
 6. In separate terminals, run the queue worker and local scheduler:
 
    ```bash
-   php artisan queue:work
+   php artisan queue:work database --sleep=3 --tries=3 --backoff=5 --timeout=60
    php artisan schedule:work
    ```
 
@@ -141,6 +142,8 @@ docker compose down
 ```
 
 The default database credentials are intended only for local development. Override them with `DOCKER_DB_USERNAME`, `DOCKER_DB_PASSWORD`, and `DOCKER_MYSQL_ROOT_PASSWORD` when needed. Do not use these defaults in production.
+
+See the [queue and scheduler operations runbook](docs/operations.md) for worker settings, failed-job recovery, scheduler operation, and deployment caveats.
 
 ## API
 

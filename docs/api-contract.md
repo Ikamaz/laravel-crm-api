@@ -505,6 +505,6 @@ Foreign keys define deletion behavior: deleting a customer removes its notes and
 
 ## Remaining operational work
 
-- Add operational queue monitoring and document failed-job inspection, retry, and recovery procedures.
+- Configure production queue monitoring/alerting and a shared cache strategy before running multiple scheduler instances; current operational procedures are documented in [docs/operations.md](operations.md).
 - Write a production deployment guide covering secrets, HTTPS, database backups, scheduler/worker supervision, and health checks.
 - Review privacy, data-retention, and production anti-abuse requirements before using the API with real customer data.
