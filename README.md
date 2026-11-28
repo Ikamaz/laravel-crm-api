@@ -29,7 +29,7 @@ A versioned REST API for a multi-user customer relationship management system, b
 - Validated request payloads and consistent JSON API resources
 - PHPUnit feature tests for authentication, customer, note, and task workflows
 - GitHub Actions matrix for PHP 8.3, 8.4, and 8.5 on SQLite, plus MySQL 8 integration coverage on PHP 8.4
-- API contract documenting implemented endpoints, access rules, and planned background workflows
+- API contract with implemented endpoint behavior, access rules, validation details, and worked request/response examples
 
 ## Tech stack
 
