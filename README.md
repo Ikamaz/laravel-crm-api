@@ -321,7 +321,9 @@ The list endpoint accepts `per_page` from 1 to 100 (default 15) and returns stan
 
 ## Project documentation
 
-- [API contract and access-control rules](docs/api-contract.md) — endpoint behavior, authorization rules, validation, and remaining planned workflows.
+- [API contract and access-control rules](docs/api-contract.md) — endpoint behavior, authorization rules, validation, and worked request/response examples.
+- [Queue and scheduler operations](docs/operations.md) — worker settings, failed-job recovery, scheduler operation, and supervision caveats.
+- [Production deployment guide](docs/deployment.md) — provider-neutral deployment checklist for PHP-FPM, MySQL, queue workers, scheduling, HTTPS, backups, and operational verification.
 
 ## Roadmap
 
@@ -337,7 +339,11 @@ The list endpoint accepts `per_page` from 1 to 100 (default 15) and returns stan
 - [x] CLI-only admin provisioning for existing accounts
 - [x] Docker Compose development environment with MySQL, API, queue worker, and scheduler
 - [x] Commit Composer lockfile for reproducible dependency installs
-- [ ] Expand API documentation with verified response examples
+- [x] Publish representative API request/response examples
+- [x] Document queue and scheduler operations, retries, and failed-job recovery
+- [x] Add a provider-neutral production deployment reference guide
+- [ ] Configure production monitoring/alerting and shared cache for multi-host deployments
+- [ ] Add provider-specific deployment automation and verify an actual production deployment
 
 ## Engineering principles
 
