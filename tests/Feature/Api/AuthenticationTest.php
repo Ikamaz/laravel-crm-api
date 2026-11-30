@@ -121,6 +121,24 @@ class AuthenticationTest extends TestCase
         ]);
     }
 
+    public function test_personal_access_tokens_expire_after_the_configured_lifetime(): void
+    {
+        $this->assertSame(60 * 24 * 30, config('sanctum.expiration'));
+
+        config(['sanctum.expiration' => 1]);
+
+        $user = User::factory()->create();
+        $token = $user->createToken('test-device')->plainTextToken;
+
+        $this->withToken($token)
+            ->getJson('/api/v1/auth/me')
+            ->assertOk();
+
+        $this->travel(2)->minutes();
+
+        $this->getJson('/api/v1/auth/me')->assertUnauthorized();
+    }
+
     public function test_login_is_rate_limited_after_five_attempts_from_the_same_ip(): void
     {
         User::factory()->create([
