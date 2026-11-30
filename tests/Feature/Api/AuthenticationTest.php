@@ -125,14 +125,29 @@ class AuthenticationTest extends TestCase
     {
         $this->assertSame(60 * 24 * 30, config('sanctum.expiration'));
 
-        $user = User::factory()->create();
-        $token = $user->createToken('test-device')->plainTextToken;
+        config(['sanctum.expiration' => 1]);
+
+        $user = User::factory()->create([
+            'email' => 'token-expiry@example.com',
+            'password' => 'strong-password-123',
+        ]);
+
+        $login = $this->postJson('/api/v1/auth/login', [
+            'email' => 'token-expiry@example.com',
+            'password' => 'strong-password-123',
+        ])->assertOk();
+
+        $token = $login->json('token');
+        $accessToken = $user->tokens()->latest('id')->first();
+
+        $this->assertNotEmpty($token);
+        $this->assertNotNull($accessToken?->expires_at);
 
         $this->withToken($token)
             ->getJson('/api/v1/auth/me')
             ->assertOk();
 
-        $this->travel(31)->days();
+        $this->travel(2)->minutes();
 
         $this->getJson('/api/v1/auth/me')->assertUnauthorized();
     }
