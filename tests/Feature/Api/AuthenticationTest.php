@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -148,6 +149,8 @@ class AuthenticationTest extends TestCase
             ->assertOk();
 
         $this->travel(2)->minutes();
+        $this->assertTrue($accessToken->expires_at->isPast());
+        Auth::forgetGuards();
 
         $this->getJson('/api/v1/auth/me')->assertUnauthorized();
     }
