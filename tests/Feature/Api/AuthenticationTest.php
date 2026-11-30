@@ -155,6 +155,26 @@ class AuthenticationTest extends TestCase
         $this->getJson('/api/v1/auth/me')->assertUnauthorized();
     }
 
+    public function test_global_sanctum_expiration_rejects_tokens_without_an_explicit_expiry(): void
+    {
+        config(['sanctum.expiration' => 1]);
+        Auth::forgetGuards();
+
+        $user = User::factory()->create();
+        $token = $user->createToken('legacy-device')->plainTextToken;
+
+        $this->assertNull($user->tokens()->latest('id')->first()?->expires_at);
+
+        $this->withToken($token)
+            ->getJson('/api/v1/auth/me')
+            ->assertOk();
+
+        $this->travel(2)->minutes();
+        Auth::forgetGuards();
+
+        $this->getJson('/api/v1/auth/me')->assertUnauthorized();
+    }
+
     public function test_login_is_rate_limited_after_five_attempts_from_the_same_ip(): void
     {
         User::factory()->create([
