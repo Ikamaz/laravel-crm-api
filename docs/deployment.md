@@ -43,7 +43,11 @@ DB_PASSWORD=provided-by-secret-manager
 
 QUEUE_CONNECTION=database
 DB_QUEUE_RETRY_AFTER=90
+
+SANCTUM_TOKEN_EXPIRATION=43200
 ```
+
+Personal access tokens expire after 30 days by default. Set `SANCTUM_TOKEN_EXPIRATION` to a positive number of minutes that matches the application's security and client-session requirements. The expiration is evaluated against token creation time, so deploying a shorter lifetime will also reject existing tokens older than that limit; plan for affected API clients to authenticate again. Keep this value consistent across all application instances.
 
 Also choose production-appropriate values for `LOG_CHANNEL`, `LOG_LEVEL`, `CACHE_STORE`, and `SESSION_DRIVER` based on the host's logging and shared-service design. The repository's example file is for local development; do not copy its credentials or debug settings unchanged.
 
@@ -227,6 +231,7 @@ Queue delivery is at-least-once. A job may repeat a side effect if a worker fail
 - [ ] Web root points only to `public/`.
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, and a stable secret `APP_KEY` configured.
 - [ ] Production database credentials and other secrets stored securely.
+- [ ] `SANCTUM_TOKEN_EXPIRATION` set consistently across application instances and communicated to API clients.
 - [ ] `composer install --no-dev` completed from the committed lockfile.
 - [ ] Database backup completed and restore procedure known.
 - [ ] Migrations reviewed and run once with `--force`.
