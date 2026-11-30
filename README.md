@@ -205,7 +205,7 @@ Accept: application/json
 - `GET /api/v1/auth/me` returns the authenticated user.
 - `POST /api/v1/auth/logout` revokes only the token used for that request.
 
-Passwords must be at least 12 characters and include a matching confirmation during registration. Store issued tokens securely; the plain-text token is returned only when it is created.
+Passwords must be at least 12 characters and include a matching confirmation during registration. Store issued tokens securely; the plain-text token is returned only when it is created. Personal access tokens expire 30 days after issuance by default. Set `SANCTUM_TOKEN_EXPIRATION` in minutes to choose a different lifetime; clients must authenticate again after a token expires.
 
 ## Admin account provisioning
 
