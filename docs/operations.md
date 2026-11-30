@@ -23,6 +23,24 @@ The default database connection uses `DB_QUEUE_RETRY_AFTER=90` seconds. The Dock
 
 Keep the worker timeout lower than the connection's `retry_after` value. This gives the worker time to stop before the queue makes the reserved job available to another worker. If you change `DB_QUEUE_RETRY_AFTER`, update the worker timeout accordingly. The Docker image installs PHP's `pcntl` extension, which Laravel uses for worker timeout handling.
 
+## Expired API token cleanup
+
+Registration and login issue Sanctum personal access tokens with an explicit `expires_at` timestamp. The default lifetime is 30 days and can be changed with `SANCTUM_TOKEN_EXPIRATION` (minutes). Expired tokens are rejected by Sanctum immediately; the scheduled `sanctum:prune-expired --hours=24` command removes database records that have been expired for at least 24 hours.
+
+Confirm the cleanup task is registered:
+
+~~~bash
+php artisan schedule:list
+~~~
+
+Run the cleanup manually when needed:
+
+~~~bash
+php artisan sanctum:prune-expired --hours=24
+~~~
+
+The daily cleanup is storage housekeeping, not the mechanism that enforces expiry. Do not rely on pruning to make an expired token invalid.
+
 ## Local development
 
 Run the worker and scheduler in separate terminals:
