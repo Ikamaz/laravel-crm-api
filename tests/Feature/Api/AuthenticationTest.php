@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -126,6 +127,7 @@ class AuthenticationTest extends TestCase
         $this->assertSame(60 * 24 * 30, config('sanctum.expiration'));
 
         config(['sanctum.expiration' => 1]);
+        Auth::forgetGuards();
 
         $user = User::factory()->create();
         $token = $user->createToken('test-device')->plainTextToken;
