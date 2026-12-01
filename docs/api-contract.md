@@ -57,7 +57,7 @@ Ownership and task access are enforced on the server through policies and query 
 
 Registration accepts a name, email, password, and password confirmation. Passwords must be 12–72 characters. It always creates a member; clients cannot submit a role. Administrator access is granted separately through the CLI-only provisioning command described below.
 
-Login accepts email and password. Successful registration and login return a Sanctum Bearer token and a user data object. Invalid credentials return a validation error. Public registration and login are limited to five requests per minute per IP. Logout revokes only the current token; `GET /auth/me` returns the authenticated user.
+Login accepts email and password. Successful registration and login return a Sanctum Bearer token and a user data object. Invalid credentials return a validation error. Public registration and login are limited to five requests per minute per IP. Logout revokes only the current token; `GET /auth/me` returns the authenticated user. Personal access tokens expire 30 days after issuance by default. Set `SANCTUM_TOKEN_EXPIRATION` to a positive number of minutes to adjust the lifetime. Tokens issued before a shorter lifetime is deployed are also subject to that age limit, so plan the change with clients that may need to authenticate again.
 
 ## Administrative provisioning (implemented)
 

@@ -11,3 +11,6 @@ Artisan::command('inspire', function () {
 Schedule::command('tasks:send-due-reminders')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::command('sanctum:prune-expired --hours=24')
+    ->daily();

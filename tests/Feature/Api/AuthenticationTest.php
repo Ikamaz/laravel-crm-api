@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -119,6 +120,59 @@ class AuthenticationTest extends TestCase
         $this->assertDatabaseHas('personal_access_tokens', [
             'id' => $otherToken->accessToken->id,
         ]);
+    }
+
+    public function test_personal_access_tokens_expire_after_the_configured_lifetime(): void
+    {
+        $this->assertSame(60 * 24 * 30, config('sanctum.expiration'));
+
+        config(['sanctum.expiration' => 1]);
+
+        $user = User::factory()->create([
+            'email' => 'token-expiry@example.com',
+            'password' => 'strong-password-123',
+        ]);
+
+        $login = $this->postJson('/api/v1/auth/login', [
+            'email' => 'token-expiry@example.com',
+            'password' => 'strong-password-123',
+        ])->assertOk();
+
+        $token = $login->json('token');
+        $accessToken = $user->tokens()->latest('id')->first();
+
+        $this->assertNotEmpty($token);
+        $this->assertNotNull($accessToken?->expires_at);
+
+        $this->withToken($token)
+            ->getJson('/api/v1/auth/me')
+            ->assertOk();
+
+        $this->travel(2)->minutes();
+        $this->assertTrue($accessToken->expires_at->isPast());
+        Auth::forgetGuards();
+
+        $this->getJson('/api/v1/auth/me')->assertUnauthorized();
+    }
+
+    public function test_global_sanctum_expiration_rejects_tokens_without_an_explicit_expiry(): void
+    {
+        config(['sanctum.expiration' => 1]);
+        Auth::forgetGuards();
+
+        $user = User::factory()->create();
+        $token = $user->createToken('legacy-device')->plainTextToken;
+
+        $this->assertNull($user->tokens()->latest('id')->first()?->expires_at);
+
+        $this->withToken($token)
+            ->getJson('/api/v1/auth/me')
+            ->assertOk();
+
+        $this->travel(2)->minutes();
+        Auth::forgetGuards();
+
+        $this->getJson('/api/v1/auth/me')->assertUnauthorized();
     }
 
     public function test_login_is_rate_limited_after_five_attempts_from_the_same_ip(): void

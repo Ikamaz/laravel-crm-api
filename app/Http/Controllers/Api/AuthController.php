@@ -73,7 +73,8 @@ class AuthController extends Controller
 
     private function tokenResponse(User $user, int $status = 200): JsonResponse
     {
-        $token = $user->createToken('crm-api')->plainTextToken;
+        $expiresAt = now()->addMinutes((int) config('sanctum.expiration'));
+        $token = $user->createToken('crm-api', ['*'], $expiresAt)->plainTextToken;
 
         return response()->json([
             'data' => $this->userData($user),
