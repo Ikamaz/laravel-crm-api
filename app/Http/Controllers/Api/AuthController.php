@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
+use LogicException;
 
 class AuthController extends Controller
 {
@@ -73,7 +74,15 @@ class AuthController extends Controller
 
     private function tokenResponse(User $user, int $status = 200): JsonResponse
     {
-        $expiresAt = now()->addMinutes((int) config('sanctum.expiration'));
+        $expirationMinutes = config('sanctum.expiration');
+
+        if (! is_int($expirationMinutes) || $expirationMinutes < 1) {
+            throw new LogicException(
+                'SANCTUM_TOKEN_EXPIRATION must be a positive integer number of minutes.'
+            );
+        }
+
+        $expiresAt = now()->addMinutes($expirationMinutes);
         $token = $user->createToken('crm-api', ['*'], $expiresAt)->plainTextToken;
 
         return response()->json([
