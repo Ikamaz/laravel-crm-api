@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use LogicException;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -153,6 +154,34 @@ class AuthenticationTest extends TestCase
         Auth::forgetGuards();
 
         $this->getJson('/api/v1/auth/me')->assertUnauthorized();
+    }
+
+    public function test_token_issuance_fails_closed_when_expiration_is_not_positive(): void
+    {
+        config(['sanctum.expiration' => 0]);
+
+        User::factory()->create([
+            'email' => 'invalid-expiration@example.com',
+            'password' => 'strong-password-123',
+        ]);
+
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->postJson('/api/v1/auth/login', [
+                'email' => 'invalid-expiration@example.com',
+                'password' => 'strong-password-123',
+            ]);
+
+            $this->fail('Token issuance should fail when the expiration is not positive.');
+        } catch (LogicException $exception) {
+            $this->assertSame(
+                'SANCTUM_TOKEN_EXPIRATION must be a positive integer number of minutes.',
+                $exception->getMessage()
+            );
+        }
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
     public function test_global_sanctum_expiration_rejects_tokens_without_an_explicit_expiry(): void
