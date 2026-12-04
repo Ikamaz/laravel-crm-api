@@ -1,6 +1,6 @@
 # Security review
 
-**Review date:** 2026-12-03  
+**Review date:** 2026-12-04  
 **Scope:** Static review of the current `master` source for authentication, authorization, task assignment, notification access, and deployment-sensitive configuration.
 
 > This is a source-based engineering review, not a penetration test, compliance assessment, or guarantee that the application is production-secure. Runtime behavior must continue to be verified by the automated test suite and deployment checks.
@@ -19,6 +19,16 @@
 | Notifications | Listing, marking one notification read, and marking all read are performed through the authenticated user's notification relationship. | `app/Http/Controllers/Api/NotificationController.php` |
 | Admin browser session | Admin login is rate-limited; non-admin users are logged out and their session invalidated; successful login regenerates the session. | `routes/web.php`, `app/Http/Controllers/AgencyAdminController.php` on the NextTech branch only |
 
+## Existing regression coverage
+
+The current test suite already contains authenticated-request regression tests for several of the risks listed in earlier review notes:
+
+- `tests/Feature/Api/TaskManagementTest.php` verifies that an assignee cannot change the assignee or delete a task solely because they are assigned; it also covers customer-owner reassignment and unrelated-user access.
+- `tests/Feature/Api/NotificationManagementTest.php` verifies per-user notification listing, rejection of attempts to mark another user's notification as read, and isolation of the mark-all operation.
+- `tests/Feature/Api/AuthenticationTest.php` verifies that logout revokes only the current token, newly issued tokens expire, legacy tokens are rejected by global Sanctum expiration, and invalid expiration configuration prevents token issuance.
+
+These tests are regression coverage, not a substitute for an independent security assessment. Run them in the configured environment and rely on the exact CI run for the commit being reviewed.
+
 ## Residual risks and decisions
 
 These are follow-up items, not claims that an exploit has been demonstrated.
@@ -32,12 +42,11 @@ These are follow-up items, not claims that an exploit has been demonstrated.
 
 ## Next verification work
 
-- Keep regression tests for cross-user customer, task, note, and notification access.
-- Add tests proving assignees cannot change assignment and cannot delete tasks solely because they are assigned.
-- Add tests for token revocation and expiry through real authenticated requests.
+- Run the existing cross-user customer, task, note, and notification authorization tests as part of the full CI matrix.
 - Review trusted-proxy and shared-cache settings for the actual hosting platform.
 - Run a repository-wide secret scan, including history, before any release.
 - Perform a deployment rehearsal with backup restoration and queue/scheduler recovery.
+- Decide whether future integrations require restricted Sanctum token abilities; do not introduce token scopes without corresponding route enforcement and tests.
 
 ## Reproducible checks
 
