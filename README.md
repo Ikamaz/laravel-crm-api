@@ -324,6 +324,7 @@ The list endpoint accepts `per_page` from 1 to 100 (default 15) and returns stan
 - [API contract and access-control rules](docs/api-contract.md) — endpoint behavior, authorization rules, validation, and worked request/response examples.
 - [Queue and scheduler operations](docs/operations.md) — worker settings, failed-job recovery, scheduler operation, and supervision caveats.
 - [Production deployment guide](docs/deployment.md) — provider-neutral deployment checklist for PHP-FPM, MySQL, queue workers, scheduling, HTTPS, backups, and operational verification.
+- [Source-based security review](docs/security-review.md) — inspected controls, residual risks, and next verification steps; not a penetration test or production security certification.
 
 ## Roadmap
 
