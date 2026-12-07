@@ -172,7 +172,7 @@ jobs:
           if [[ "$healthy" != "true" ]]; then
             echo "The API did not become healthy within 120 seconds."
             echo "Database connection diagnostic:"
-            if ! docker compose exec -T app php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); var_dump(Illuminate\\Support\\Facades\\DB::selectOne("select 1"));'; then
+            if ! docker compose exec -T app php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\\Console\\Kernel::class)->bootstrap(); var_dump(Illuminate\Support\\Facades\\DB::selectOne("select 1"));'; then
               echo "The direct selectOne diagnostic failed."
             fi
             docker compose ps --all
