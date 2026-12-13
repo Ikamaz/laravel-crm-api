@@ -199,3 +199,22 @@ jobs:
       - name: Tear down Docker Compose stack
         if: always()
         run: docker compose down --volumes --remove-orphans
+
+  secret-scan:
+    name: Secret scan (Git history)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout full Git history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan repository history for leaked secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
