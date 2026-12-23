@@ -36,7 +36,7 @@ These are follow-up items, not claims that an exploit has been demonstrated.
 1. **Broad token abilities:** API tokens are currently issued with the `*` ability. This is consistent with the current single-role API model, but every token can exercise all protected API capabilities until it is revoked or expires. If integrations need different privilege levels, introduce explicit abilities and enforce them on routes before issuing narrower tokens.
 2. **No MFA or refresh-token flow:** The inspected authentication flow uses email/password and expiring personal access tokens. Multi-factor authentication and a refresh-token lifecycle are not implemented in the inspected controller.
 3. **Rate-limit storage:** The routes define IP-based throttling. Production deployments with multiple application instances should use a shared cache store and confirm that proxy/IP trust configuration cannot be spoofed.
-4. **Secrets and repository history:** This source review did not scan every historical commit, GitHub Actions secret, deployment secret, or external hosting environment. Run a dedicated secret scanner and inspect repository history before distributing deployment credentials or granting broader access.
+4. **Secrets and repository history:** The GitHub Actions workflow now runs Gitleaks against the full Git history on pushes to `master` and pull requests (`fetch-depth: 0`); the workflow for the current `master` commit `e8d0229` completed successfully on 2026-12-13. This means that configured scan reported no findings for that run. It does not inspect GitHub Actions secret values, deployment secret stores, external hosting environments, or every possible credential type, and it is not a guarantee that no secret has ever been exposed. If a real credential is discovered, revoke or rotate it; removing it from Git history alone does not make it safe.
 5. **Production operations:** The deployment guide is provider-neutral documentation, not evidence of a live production deployment. HTTPS, least-privilege database credentials, backups, log access controls, queue supervision, scheduler health, alerting, and restoration drills must be configured and tested in the target environment.
 6. **Personal data lifecycle:** Customer and notification data retention, account deletion, export, and privacy-notice requirements need a product/legal review before handling real customer information at scale.
 
@@ -44,7 +44,8 @@ These are follow-up items, not claims that an exploit has been demonstrated.
 
 - Run the existing cross-user customer, task, note, and notification authorization tests as part of the full CI matrix.
 - Review trusted-proxy and shared-cache settings for the actual hosting platform.
-- Run a repository-wide secret scan, including history, before any release.
+- Keep the full-history Gitleaks workflow enabled on pushes and pull requests; investigate findings and rotate any exposed credentials rather than relying on history rewriting alone.
+- Review GitHub Actions and hosting secret stores separately; the repository scanner cannot inspect their stored values.
 - Perform a deployment rehearsal with backup restoration and queue/scheduler recovery.
 - Decide whether future integrations require restricted Sanctum token abilities; do not introduce token scopes without corresponding route enforcement and tests.
 
